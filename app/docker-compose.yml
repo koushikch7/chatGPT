@@ -52,7 +52,7 @@ services:
       - mysql
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "3003:3000"
     depends_on:
       mysql:
         condition: service_healthy
@@ -81,7 +81,7 @@ services:
       - external
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "3003:3000"
     env_file:
       - .env.local
     environment:

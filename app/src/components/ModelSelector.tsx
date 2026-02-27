@@ -64,6 +64,12 @@ export default function ModelSelector({ value, onChange, showSettings = true }: 
 
   // Check if user has API key for provider
   const hasAPIKey = (provider: AIProvider): boolean => {
+    // Check state.apiKeys first (where Settings.tsx stores keys)
+    const stateApiKey = state.apiKeys?.[provider];
+    if (stateApiKey?.apiKey && stateApiKey.isValid) {
+      return true;
+    }
+    // Fallback to user.apiKeys array
     return state.user?.apiKeys?.some((k) => k.provider === provider) || false;
   };
 

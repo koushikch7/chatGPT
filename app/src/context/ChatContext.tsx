@@ -29,14 +29,25 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, [state.currentConversationId, state.conversations]);
 
   const getAPIKey = useCallback((modelId: string): string | null => {
-    if (!state.user) return null;
-    
     const model = AI_MODELS.find((m) => m.id === modelId);
     if (!model) return null;
 
-    const keyConfig = (state.user.apiKeys || []).find((k) => k.provider === model.provider);
-    return keyConfig?.key || null;
-  }, [state.user]);
+    // First check state.apiKeys (where Settings.tsx stores keys)
+    const stateApiKey = state.apiKeys[model.provider];
+    if (stateApiKey?.apiKey && stateApiKey.isValid) {
+      return stateApiKey.apiKey;
+    }
+
+    // Fallback to user.apiKeys array if exists
+    if (state.user?.apiKeys) {
+      const keyConfig = state.user.apiKeys.find((k) => k.provider === model.provider);
+      if (keyConfig?.key) {
+        return keyConfig.key;
+      }
+    }
+
+    return null;
+  }, [state.apiKeys, state.user?.apiKeys]);
 
   const buildMessages = useCallback((conversation: Conversation, userMessage: string): ChatCompletionRequest['messages'] => {
     const messages: ChatCompletionRequest['messages'] = [];

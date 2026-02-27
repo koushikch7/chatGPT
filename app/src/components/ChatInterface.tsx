@@ -24,12 +24,13 @@ interface ChatInterfaceProps {
 }
 
 export default function ChatInterface({ onOpenSettings }: ChatInterfaceProps) {
-  const { state, updateConversation, createConversation } = useApp();
+  const { state, updateConversation, createConversation, updatePreferences } = useApp();
   const { isStreaming, currentResponse, sendMessage, stopGeneration, regenerateLastResponse } = useChat();
 
   const [input, setInput] = useState('');
   const [showSettings, setShowSettings] = useState(false);
   const [attachments, setAttachments] = useState<File[]>([]);
+  const [selectedModel, setSelectedModel] = useState<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -38,9 +39,10 @@ export default function ChatInterface({ onOpenSettings }: ChatInterfaceProps) {
     ? state.conversations.find((c) => c.id === state.currentConversationId) || null
     : null;
 
-  const currentModel = currentConversation
-    ? AI_MODELS.find((m) => m.id === currentConversation.model)
-    : AI_MODELS.find((m) => m.id === state.user?.preferences.defaultModel);
+  // Use selectedModel state if set (for pre-conversation selection), otherwise fall back to conversation or user preferences
+  const effectiveModelId = currentConversation?.model || selectedModel || state.user?.preferences?.defaultModel || 'google/gemini-1.5-flash';
+  
+  const currentModel = AI_MODELS.find((m) => m.id === effectiveModelId);
 
   // Auto-resize textarea
   useEffect(() => {
@@ -59,9 +61,9 @@ export default function ChatInterface({ onOpenSettings }: ChatInterfaceProps) {
     e?.preventDefault();
     if (!input.trim() || isStreaming) return;
 
-    // Create conversation if none exists
+    // Create conversation if none exists, using the selected model
     if (!currentConversation) {
-      createConversation(state.currentProjectId);
+      createConversation(state.currentProjectId, undefined, effectiveModelId);
     }
 
     const message = input;
@@ -83,7 +85,12 @@ export default function ChatInterface({ onOpenSettings }: ChatInterfaceProps) {
 
   const handleModelChange = (modelId: string) => {
     if (currentConversation) {
+      // Update existing conversation's model
       updateConversation(currentConversation.id, { model: modelId });
+    } else {
+      // Store selected model for new conversation and update user preferences
+      setSelectedModel(modelId);
+      updatePreferences({ defaultModel: modelId });
     }
   };
 
@@ -111,7 +118,7 @@ export default function ChatInterface({ onOpenSettings }: ChatInterfaceProps) {
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
           <ModelSelector
-            value={currentConversation?.model || state.user?.preferences.defaultModel || 'google/gemini-1.5-flash'}
+            value={effectiveModelId}
             onChange={handleModelChange}
           />
           <button

@@ -189,7 +189,7 @@ interface AppContextType {
   deleteProject: (id: string) => void;
   archiveProject: (id: string) => void;
   // Conversation Actions
-  createConversation: (projectId?: string | null, title?: string) => Conversation;
+  createConversation: (projectId?: string | null, title?: string, model?: string) => Conversation;
   updateConversation: (id: string, updates: Partial<Conversation>) => void;
   deleteConversation: (id: string) => void;
   duplicateConversation: (id: string) => Conversation | null;
@@ -450,13 +450,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Conversation Actions
-  const createConversation = useCallback((projectId?: string | null, title?: string): Conversation => {
+  const createConversation = useCallback((projectId?: string | null, title?: string, model?: string): Conversation => {
     const conversation: Conversation = {
       id: generateId(),
       projectId: projectId || undefined,
       title: title || 'New Chat',
       messages: [],
-      model: state.user?.preferences.defaultModel || 'google/gemini-1.5-flash',
+      model: model || state.user?.preferences.defaultModel || 'google/gemini-1.5-flash',
       settings: DEFAULT_CONVERSATION_SETTINGS,
       createdAt: new Date(),
       updatedAt: new Date(),

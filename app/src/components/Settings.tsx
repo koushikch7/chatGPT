@@ -64,8 +64,8 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
     setValidationStatus((prev) => ({ ...prev, [providerId]: 'idle' }));
   };
 
-  const validateApiKey = async (providerId: string, apiKey: string) => {
-    if (!apiKey.trim()) return;
+  const validateApiKey = async (providerId: string, apiKey: string): Promise<boolean> => {
+    if (!apiKey.trim()) return false;
 
     setValidationStatus((prev) => ({ ...prev, [providerId]: 'validating' }));
 
@@ -103,11 +103,14 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
           },
         });
         setValidationStatus((prev) => ({ ...prev, [providerId]: 'valid' }));
+        return true;
       } else {
         setValidationStatus((prev) => ({ ...prev, [providerId]: 'invalid' }));
+        return false;
       }
     } catch {
       setValidationStatus((prev) => ({ ...prev, [providerId]: 'invalid' }));
+      return false;
     }
   };
 
@@ -269,12 +272,11 @@ export default function Settings({ isOpen, onClose }: SettingsProps) {
                                 </div>
                                 <button
                                   onClick={async () => {
-                                    await validateApiKey(providerId, inputValue);
+                                    const isValid = await validateApiKey(providerId, inputValue);
                                     const prov = AI_PROVIDERS[providerId as keyof typeof AI_PROVIDERS];
-                                    const status = validationStatus[providerId] || 'idle';
-                                    if (status === 'valid') {
+                                    if (isValid) {
                                       success('API key saved', `${prov.name} key validated`);
-                                    } else if (status === 'invalid') {
+                                    } else {
                                       error('Invalid API key', 'Check format and try again');
                                     }
                                   }}
